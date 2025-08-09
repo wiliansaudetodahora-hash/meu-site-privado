@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Painel Privado</title>
+    <!-- Carregando o Tailwind CSS para o estilo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo para uma transição suave entre as telas */
+        .transition-all {
+            transition: all 0.3s ease-in-out;
+        }
+        /* Animação de pulsar para o status */
+        .pulsing {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center h-screen font-sans">
+
+    <!-- Container da Tela de Login -->
+    <div id="login-container" class="w-full max-w-md p-8 space-y-6 bg-gray-800 rounded-xl shadow-lg transition-all">
+        <h2 class="text-3xl font-bold text-center text-white">Acesso Privado</h2>
+        <p class="text-center text-gray-400">Este é o seu espaço pessoal.</p>
+        <form id="login-form" class="space-y-6">
+            <div>
+                <label for="username" class="text-sm font-medium text-gray-300">Usuário</label>
+                <input type="text" id="username" name="username" required
+                       class="w-full px-4 py-2 mt-2 text-white bg-gray-700 border border-gray-600 rounded-lg focus:ring-blue-500 focus:border-blue-500 focus:outline-none">
+            </div>
+            <div>
+                <label for="password" class="text-sm font-medium text-gray-300">Senha</label>
+                <input type="password" id="password" name="password" required
+                       class="w-full px-4 py-2 mt-2 text-white bg-gray-700 border border-gray-600 rounded-lg focus:ring-blue-500 focus:border-blue-500 focus:outline-none">
+            </div>
+            <div>
+                <button type="submit"
+                        class="w-full px-4 py-3 font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">
+                    Entrar
+                </button>
+            </div>
+        </form>
+        <p id="error-message" class="text-center text-red-400 text-sm h-4"></p>
+    </div>
+
+    <!-- Container do Painel de Controle (Dashboard) - Escondido por padrão -->
+    <div id="dashboard-container" class="w-full max-w-4xl p-8 space-y-6 bg-gray-800 rounded-xl shadow-lg transition-all hidden">
+        <div class="flex justify-between items-center">
+            <h2 class="text-3xl font-bold text-white">Bem-vindo ao seu Painel!</h2>
+            <button id="logout-button"
+                    class="px-4 py-2 font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all">
+                Sair
+            </button>
+        </div>
+        <p class="text-gray-400">Este é o seu espaço seguro. Aqui você pode construir sua ferramenta.</p>
+        
+        <!-- Área para a futura ferramenta -->
+        <div class="mt-6 p-6 bg-gray-700 border border-gray-600 rounded-lg">
+            <h3 class="text-xl font-semibold">Sua Ferramenta de Download</h3>
+            <p class="text-gray-400 mt-2">Cole a URL do vídeo abaixo para começar.</p>
+            <div class="mt-4 flex space-x-2">
+                <input type="text" id="video-url" placeholder="https://..."
+                       class="flex-grow px-4 py-2 text-white bg-gray-600 border border-gray-500 rounded-lg focus:ring-blue-500 focus:border-blue-500 focus:outline-none">
+                <button id="download-button"
+                        class="px-6 py-2 font-bold text-white bg-green-600 rounded-lg hover:bg-green-700 transition-all disabled:bg-gray-500">
+                    Baixar
+                </button>
+            </div>
+            <div class="mt-4 p-4 bg-gray-800 rounded-lg min-h-[8rem]" id="status-area">
+                <!-- Mensagens de status aparecerão aqui -->
+                <p class="text-gray-500">Aguardando um link...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LÓGICA DE LOGIN E CONTROLE DE TELA ---
+        const CORRECT_USER = 'admin';
+        const CORRECT_PASS = 'desafio123';
+
+        const loginContainer = document.getElementById('login-container');
+        const dashboardContainer = document.getElementById('dashboard-container');
+        const loginForm = document.getElementById('login-form');
+        const logoutButton = document.getElementById('logout-button');
+        const errorMessage = document.getElementById('error-message');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        loginForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const username = usernameInput.value;
+            const password = passwordInput.value;
+            if (username === CORRECT_USER && password === CORRECT_PASS) {
+                loginContainer.classList.add('hidden');
+                dashboardContainer.classList.remove('hidden');
+                errorMessage.textContent = '';
+                usernameInput.value = '';
+                passwordInput.value = '';
+            } else {
+                errorMessage.textContent = 'Usuário ou senha inválidos.';
+            }
+        });
+
+        logoutButton.addEventListener('click', function() {
+            dashboardContainer.classList.add('hidden');
+            loginContainer.classList.remove('hidden');
+        });
+
+        // --- LÓGICA DE COMUNICAÇÃO COM O BACKEND ---
+        const downloadButton = document.getElementById('download-button');
+        const statusArea = document.getElementById('status-area');
+        const videoUrlInput = document.getElementById('video-url');
+
+        downloadButton.addEventListener('click', async function() {
+            const url = videoUrlInput.value;
+            if (!url) {
+                statusArea.innerHTML = `<p class="text-red-400">Por favor, insira uma URL.</p>`;
+                return;
+            }
+
+            // Desabilita o botão e mostra uma mensagem de "carregando"
+            downloadButton.disabled = true;
+            downloadButton.textContent = 'Analisando...';
+            statusArea.innerHTML = `<p class="text-blue-400 pulsing">Enviando URL para o servidor...</p>`;
+
+            try {
+                // Esta é a chamada para o nosso backend (Netlify Function)
+                // O caminho '/.netlify/functions/downloadHandler' é o padrão do Netlify
+                const response = await fetch('/.netlify/functions/downloadHandler', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ videoUrl: url }), // Envia a URL em formato JSON
+                });
+
+                if (!response.ok) {
+                    // Se o servidor retornar um erro (ex: 404, 500)
+                    throw new Error(`Erro do servidor: ${response.statusText}`);
+                }
+
+                // Pega a resposta do servidor (que também será JSON)
+                const result = await response.json();
+
+                // Mostra a mensagem de sucesso do servidor
+                statusArea.innerHTML = `<p class="text-green-400">Sucesso!</p><p class="text-gray-300">${result.message}</p>`;
+
+            } catch (error) {
+                // Se houver um erro de rede ou na chamada
+                statusArea.innerHTML = `<p class="text-red-400">Falha na comunicação com o servidor.</p><p class="text-gray-500 text-sm">${error.message}</p>`;
+            } finally {
+                // Reabilita o botão, independentemente do resultado
+                downloadButton.disabled = false;
+                downloadButton.textContent = 'Baixar';
+            }
+        });
+    </script>
+</body>
+</html>
